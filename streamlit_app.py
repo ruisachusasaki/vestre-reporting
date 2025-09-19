@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import gspread
+import base64
 from google.oauth2.service_account import Credentials
 
 st.set_page_config(page_title="Email Metrics Dashboard", layout="wide")
@@ -17,6 +18,102 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
+st.markdown("""
+<style>
+/* Header bar only */
+.custom-header{
+  background:#000;                 /* black header bar */
+  padding:10px 14px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;   /* title left, logo right */
+  margin-bottom:10px;
+}
+.custom-header .header-title{
+  color:#ffea00 !important;           /* white title text (overrides global black) */
+  font-size:2rem;                /* similar to '##' */
+  font-weight:600;
+  margin:0;
+}
+.custom-header .header-logo{
+  width:100px; height:100px;         /* 20x20 as requested */
+  object-fit:contain;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<style>
+/* Scorecard style for top st.metric cards */
+div[data-testid="stMetric"]{
+  background:#FFFFA3;
+  border:1px solid #E6DF6A;
+  border-radius:10px;
+  padding:16px;
+}
+
+/* Scorecard style for the 'Best Performing' items */
+.scorecard{
+  background:#FFFFA3;
+  border:1px solid #E6DF6A;
+  border-radius:10px;
+  padding:12px 14px;
+  margin-bottom:8px;
+}
+.scorecard .label{
+  font-weight:600;
+  font-size:0.9rem;
+  margin-bottom:6px;
+}
+.scorecard .value{
+  font-size:1.2rem;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<style>
+/* Best Performing section wrapper */
+.bp-section{
+  background:#BAE8E8;           /* section background */
+  border-radius:10px;
+  padding:14px 16px;
+  margin:8px 0 12px 0;
+}
+.bp-title{
+  font-weight:700;
+  margin:0 0 10px 0;
+}
+/* 4-card grid */
+.bp-grid{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:12px;
+}
+/* Scorecards inside this section ONLY */
+.bp-section .scorecard{
+  background:#E5FFFF;           /* card background */
+  border:1px solid #9BDADA;
+  border-radius:10px;
+  padding:12px 14px;
+}
+.bp-section .label{
+  font-weight:600;
+  font-size:0.9rem;
+  margin-bottom:6px;
+}
+.bp-section .value{
+  font-size:1.2rem;
+}
+/* responsive: 2 columns on narrow screens */
+@media (max-width: 900px){
+  .bp-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+}
+</style>
+""", unsafe_allow_html=True)
+
 
 # -------------------------------
 # Google Sheets auth (read-only)
@@ -157,12 +254,29 @@ df["MONTH_NUM"] = df["MONTH"].apply(month_to_num)
 # -------------------------------
 # UI Filters
 # -------------------------------
-# -- Header with logo (right) --
-h1, h2 = st.columns([0.8, 0.2])
-with h1:
-    st.markdown("## Email Performance Dashboard")
-##with h2:
-    ##st.image("assets/vestre_logo.png", use_column_width=True)
+# -- Header with right-aligned logo (20x20) --
+try:
+    with open("assets/vestre_logo.png", "rb") as f:
+        logo_b64 = base64.b64encode(f.read()).decode()
+    st.markdown(
+        f"""
+        <div class="custom-header">
+          <div class="header-title">Email Performance Dashboard</div>
+          <img class="header-logo" src="data:image/png;base64,{logo_b64}" alt="Logo">
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+except Exception:
+    # Fallback: show header without logo if file isn't present
+    st.markdown(
+        """
+        <div class="custom-header">
+          <div class="header-title">Email Performance Dashboard</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 
 left, right = st.columns(2)
@@ -244,16 +358,33 @@ k4.metric("SUBSCRIBER GROWTH", f"{growth:.2%}" if not np.isnan(growth) else "—
 
 st.divider()
 
-st.markdown("#### Best Performing Market")
-c1, c2, c3, c4 = st.columns(4)
-c1.markdown("**HIGHEST OPENED CAMPAIGN**")
-c1.write(highest_open_campaign if highest_open_campaign else "—")
-c2.markdown("**HIGHEST OPEN RATE**")
-c2.write(f"{highest_open_rate:.2%}" if not np.isnan(highest_open_rate) else "—")
-c3.markdown("**HIGHEST CLICKED CAMPAIGN**")
-c3.write(highest_click_campaign if highest_click_campaign else "—")
-c4.markdown("**HIGHEST CLICK RATE**")
-c4.write(f"{highest_click_rate:.2%}" if not np.isnan(highest_click_rate) else "—")
+open_rate_str  = f"{highest_open_rate:.2%}"  if not np.isnan(highest_open_rate)  else "—"
+click_rate_str = f"{highest_click_rate:.2%}" if not np.isnan(highest_click_rate) else "—"
+
+st.markdown(f"""
+<div class="bp-section">
+  <div class="bp-title">Best Performing Market</div>
+  <div class="bp-grid">
+    <div class="scorecard">
+      <div class="label">HIGHEST OPENED CAMPAIGN</div>
+      <div class="value">{highest_open_campaign if highest_open_campaign else "—"}</div>
+    </div>
+    <div class="scorecard">
+      <div class="label">HIGHEST OPEN RATE</div>
+      <div class="value">{open_rate_str}</div>
+    </div>
+    <div class="scorecard">
+      <div class="label">HIGHEST CLICKED CAMPAIGN</div>
+      <div class="value">{highest_click_campaign if highest_click_campaign else "—"}</div>
+    </div>
+    <div class="scorecard">
+      <div class="label">HIGHEST CLICK RATE</div>
+      <div class="value">{click_rate_str}</div>
+    </div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
 
 with st.expander("Show filtered rows"):
     st.dataframe(flt, use_container_width=True)
