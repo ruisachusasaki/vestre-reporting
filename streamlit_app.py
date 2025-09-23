@@ -78,7 +78,7 @@ st.markdown("""
 <style>
 /* Best Performing section wrapper */
 .bp-section{
-  background:#BAE8E8;           /* section background */
+  background:#B1CCE3;           /* section background */
   border-radius:10px;
   padding:14px 16px;
   margin:8px 0 12px 0;
@@ -447,7 +447,7 @@ chart = (
           ),
           height=340
       )
-      .configure(background="#03CC00")  # chart canvas background
+      .configure(background="#179C60")  # chart canvas background
       .configure_view(stroke=None)      # no inner border
 )
 
