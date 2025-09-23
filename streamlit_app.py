@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import gspread
 import base64
+import altair as alt
 from google.oauth2.service_account import Credentials
 
 st.set_page_config(page_title="Email Metrics Dashboard", layout="wide")
@@ -38,7 +39,7 @@ st.markdown("""
   margin:0;
 }
 .custom-header .header-logo{
-  width:100px; height:100px;         /* 20x20 as requested */
+  width:100px; height:100px;         /* 100x100 as requested */
   object-fit:contain;
 }
 </style>
@@ -111,6 +112,18 @@ st.markdown("""
 @media (max-width: 900px){
   .bp-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<style>
+  /* Style the next Streamlit block after each anchor as a green card */
+  .graph-card-anchor + div{
+    background:#03CC00;
+    border-radius:10px;
+    padding:12px 14px;
+    margin:10px 0 12px 0;
+  }
 </style>
 """, unsafe_allow_html=True)
 
@@ -385,6 +398,60 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
+# =======================
+# Graphs (reflect filters)
+# =======================
+
+# Aggregate by month (within the filtered data)
+monthly = (
+    flt.groupby("MONTH", as_index=False)
+       .agg({"NEW SUSBCRIBERS": "sum"})
+)
+
+# Natural month order
+monthly["MONTH_NUM"] = monthly["MONTH"].apply(month_to_num)
+monthly = monthly.sort_values("MONTH_NUM", kind="stable")
+
+# Domain for x so months render left→right in natural order
+domain = monthly["MONTH"].tolist()
+
+# Title + green card background + rounded corners
+st.markdown('<div class="graph-card-anchor"></div>', unsafe_allow_html=True)
+
+# New Subscribers bar chart (Altair) — months horizontal, green background,
+# title styled similar to .bp-title, bars black
+chart = (
+    alt.Chart(monthly)
+      .mark_bar(color="black")
+      .encode(
+          x=alt.X(
+              "MONTH:N",
+              sort=domain,
+              axis=alt.Axis(title=None, labelAngle=0,    # months horizontal
+                            labelColor="black", tickColor="black", domainColor="black")
+          ),
+          y=alt.Y(
+              "NEW SUSBCRIBERS:Q",
+              axis=alt.Axis(title="New Subscribers",
+                            labelColor="black", titleColor="black",
+                            gridColor="rgba(0,0,0,0.25)")
+          )
+      )
+      .properties(
+          title=alt.TitleParams(
+              text="New Subscribers",
+              fontWeight=700,    # like .bp-title
+              fontSize=20,
+              color="black",
+              anchor="start"
+          ),
+          height=340
+      )
+      .configure(background="#03CC00")  # chart canvas background
+      .configure_view(stroke=None)      # no inner border
+)
+
+st.altair_chart(chart, use_container_width=True)
 
 with st.expander("Show filtered rows"):
     st.dataframe(flt, use_container_width=True)
