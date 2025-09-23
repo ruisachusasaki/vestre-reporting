@@ -120,12 +120,27 @@ st.markdown("""
   /* Style the next Streamlit block after each anchor as a green card */
   .graph-card-anchor + div{
     background:#03CC00;
-    border-radius:10px;
-    padding:12px 14px;
+    border-radius:10px !important;
+                 /* make inner chart respect rounded corners */
+    padding:20px 16px 16px 22px;  /* ↑ more top + left space */
     margin:10px 0 12px 0;
   }
 </style>
 """, unsafe_allow_html=True)
+
+st.markdown("""
+<style>
+  /* Style the Altair/Vega-Lite chart container directly */
+  div[data-testid="stVegaLiteChart"],
+  div[data-testid="stAltairChart"]{
+    background-color:#179C60 !important;   /* rgb(23,156,96) */
+    border-radius:10px !important;
+    padding:20px 20px 22px 22px !important;   /* top right bottom left */
+    overflow:hidden;                       /* make inner chart respect the radius */
+  }
+</style>
+""", unsafe_allow_html=True)
+
 
 
 # -------------------------------
@@ -427,29 +442,39 @@ chart = (
           x=alt.X(
               "MONTH:N",
               sort=domain,
-              axis=alt.Axis(title=None, labelAngle=0,    # months horizontal
-                            labelColor="black", tickColor="black", domainColor="black")
+              axis=alt.Axis(
+                  title=None,
+                  labelAngle=0,                 # months horizontal
+                  labelColor="black",
+                  tickColor="black",
+                  domainColor="black"
+              )
           ),
           y=alt.Y(
               "NEW SUSBCRIBERS:Q",
-              axis=alt.Axis(title="New Subscribers",
-                            labelColor="black", titleColor="black",
-                            gridColor="rgba(0,0,0,0.25)")
+              axis=alt.Axis(
+                  title="New Subscribers",
+                  labelColor="black",
+                  titleColor="black",
+                  gridColor="rgba(0,0,0,0.25)"
+              )
           )
       )
       .properties(
           title=alt.TitleParams(
               text="New Subscribers",
-              fontWeight=700,    # like .bp-title
+              fontWeight=700,
               fontSize=20,
               color="black",
-              anchor="start"
+              anchor="start",
+              offset=10               # a little extra space under the title
           ),
           height=340
       )
-      .configure(background="#179C60")  # chart canvas background
-      .configure_view(stroke=None)      # no inner border
+      .configure(background="#179C60")  # let the card’s green show through
+      .configure_view(stroke=None)
 )
+
 
 st.altair_chart(chart, use_container_width=True)
 
