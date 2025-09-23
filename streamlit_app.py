@@ -303,7 +303,7 @@ with left:
 
 with right:
     market_opts = sorted(df["Sheet Name"].dropna().unique())
-    markets_selected = st.multiselect("MARKET (Sheet Name)", options=market_opts, default=market_opts)
+    markets_selected = st.multiselect("MARKET", options=market_opts, default=market_opts)
 
 flt = df.copy()
 if months_selected:
